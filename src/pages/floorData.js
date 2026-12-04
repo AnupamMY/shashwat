@@ -64,13 +64,22 @@ export const PLAN_FRAME = { w: 2000, h: 1414 };
 // the part of the plan image that holds the drawing (the rest is empty margin); shown cropped to this box
 export const PLAN_CROP = { x: 290, y: 70, w: 1420, h: 1210 };
 
-export const unit04RoomSrc = (file) => '/assets/residences/1bhk/' + encodeURIComponent('WING A_Flat_04_' + file + '.jpg');
+const unit04LivingRoomFiles = {
+  'Living Room': 'A Wing Flat_04_Living Room_Cam_01',
+  'Living Room (View 2)': 'A Wing Flat_04_Living Room_Cam_02',
+};
+
+export const unit04RoomSrc = (room) => {
+  const file = unit04LivingRoomFiles[room] ?? ('WING A_Flat_04_' + room);
+  return '/assets/residences/2bhk/' + encodeURIComponent(file + '.jpg');
+};
 
 export const UNIT_04_MAP_VIEWBOX = [120, 113.12, 750, 445.41];
 
 // Approximate camera positions as percentages of the displayed plan.
 export const UNIT_04_ROOMS = [
-  ['Living Room', 'Living Room', 80.133333, 37.142857],
+  ['Living Room', 'Living Room', 80.133333, 21.142857],
+  ['Living Room (View 2)', 'Living Room (View 2)', 85, 57.142857],
   ['Living Passage', 'Living Passage', 57.733333, 32.380952],
   ['Kitchen', 'Kitchen', 57.866667, 44.126984],
   ['Main Bedroom', 'M_Bedroom', 19.866667, 41.904762],

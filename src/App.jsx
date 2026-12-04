@@ -2,55 +2,54 @@ import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { TransitionProvider } from './lib/transition.jsx';
 import Chrome from './components/site/Chrome.jsx';
-import ContentsMenu from './menu/ContentsMenu.jsx';
 import Splash from './pages/Splash.jsx';
-import Residences from './pages/Residences.jsx';
-import FloorPlans from './pages/FloorPlans.jsx';
 import { currentFloorLight, viewOf, viewSrc } from './pages/floorData.js';
 import { loadPanorama } from './lib/panoramaImages.js';
 import { project } from './data/project.js';
-import Amenities from './pages/Amenities.jsx';
 
-import Legacy from './pages/Legacy.jsx';
-import Address from './pages/Address.jsx';
-import Story from './pages/Story.jsx';
-import GoldenHour from './pages/GoldenHour.jsx';
-import Specifications from './pages/Specifications.jsx';
-import Contact from './pages/Contact.jsx';
-import NotFound from './pages/NotFound.jsx';
-
-// 360° pages pull in three.js, so they load only when opened
 function loadable(load) {
   let pending;
-
   function preload() {
-    return pending ??= load().then(module => {
-
-      return module;
-    }).catch(error => {
+    return pending ??= load().catch(error => {
       pending = undefined;
       throw error;
     });
   }
-  const Lazy = lazy(preload);
-  return { Component: function View() {
-    return <Lazy />;
-  }, preload };
+  return { Component: lazy(preload), preload };
 }
 
+const { Component: ContentsMenu, preload: loadContentsMenu } = loadable(() => import('./menu/ContentsMenu.jsx'));
+const { Component: Legacy, preload: loadLegacy } = loadable(() => import('./pages/Legacy.jsx'));
+const { Component: Address, preload: loadAddress } = loadable(() => import('./pages/Address.jsx'));
+const { Component: Story, preload: loadStory } = loadable(() => import('./pages/Story.jsx'));
+const { Component: Residences, preload: loadResidences } = loadable(() => import('./pages/Residences.jsx'));
+const { Component: FloorPlans, preload: loadFloorPlans } = loadable(() => import('./pages/FloorPlans.jsx'));
+const { Component: Amenities, preload: loadAmenities } = loadable(() => import('./pages/Amenities.jsx'));
+const { Component: GoldenHour, preload: loadGoldenHour } = loadable(() => import('./pages/GoldenHour.jsx'));
+const { Component: Specifications, preload: loadSpecifications } = loadable(() => import('./pages/Specifications.jsx'));
+const { Component: Contact, preload: loadContact } = loadable(() => import('./pages/Contact.jsx'));
+const { Component: NotFound } = loadable(() => import('./pages/NotFound.jsx'));
 const { Component: Location, preload: loadLocation } = loadable(() => import('./pages/Location.jsx'));
 const { Component: Apartment, preload: loadApartment } = loadable(() => import('./pages/Apartment.jsx'));
 const { Component: Lobby360, preload: loadLobby } = loadable(() => import('./pages/Lobby360.jsx'));
 const { Component: AmenityView, preload: loadAmenity } = loadable(() => import('./pages/AmenityView.jsx'));
 
-function preloadRoute(path) {
-  if (path === '/location') return loadLocation();
+const routeLoaders = {
+  '/menu': loadContentsMenu, '/legacy': loadLegacy, '/address': loadAddress,
+  '/location': loadLocation, '/story': loadStory, '/residences': loadResidences,
+  '/floor-plans': loadFloorPlans, '/apartment': loadApartment, '/amenities': loadAmenities,
+  '/golden-hour': loadGoldenHour, '/specifications': loadSpecifications, '/contact': loadContact,
+};
+
+function preloadRoute(destination) {
+  const path = destination.split(/[?#]/, 1)[0].replace(/\/$/, '') || '/';
   const viewPath = /^\/floor-plans\/view-(\d+)\/?$/.exec(path);
   if (viewPath) {
     const view = viewOf(Number(viewPath[1]));
     if (view) loadPanorama(viewSrc(view, currentFloorLight()));
+    return loadFloorPlans();
   }
-  if (path === '/apartment') return loadApartment();
+  if (path.startsWith('/floor-plans/')) return loadFloorPlans();
   if (path === '/lobby/360') {
     loadPanorama(project.lobby.pano);
     return loadLobby();
@@ -60,9 +59,9 @@ function preloadRoute(path) {
     if (scene?.pano) loadPanorama(scene.pano);
     return loadAmenity();
   }
+  return routeLoaders[path]?.();
 }
 
-/** Every menu in project.menu has a route here. Add a page: create it in /pages, add a <Route>, add it to project.menu. */
 export default function App() {
   return (
     <TransitionProvider preload={preloadRoute}>
