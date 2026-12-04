@@ -2,11 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { centreOf } from '../menu/trefoilPortal.js';
 import { useTransition } from '../lib/transition.jsx';
-import { VIEW, PLANS, PLAN_FRAME, PLAN_CROP as C, UNITS, UNIT_04_ROOMS, JODI, JODI_TYPICAL_PLAN, VIEWS, LIGHTS, viewOf, viewSrc, unitViewOf, UNIT_VIEW_YAW, VIEW_NORTH, currentFloorLight, floorKind, ordinal } from './floorData.js';
+import { VIEW, PLANS, PLAN_FRAME, PLAN_CROP as C, UNITS, JODI, JODI_TYPICAL_PLAN, VIEWS, LIGHTS, viewOf, viewSrc, unitViewOf, UNIT_VIEW_YAW, VIEW_NORTH, currentFloorLight, floorKind, ordinal } from './floorData.js';
 import PanoViewer from '../components/panorama/PanoViewer.jsx';
 import { loadPanorama } from '../lib/panoramaImages.js';
-import UnitTour from './UnitTour.jsx';
-import { unit05Rooms } from '../data/unit05Tour.js';
+import UnitTour, { tours } from './UnitTour.jsx';
 import './floorplans.css';
 
 /**
@@ -193,8 +192,8 @@ function FloorPlan({ tower, floor, jodi }) {
   const pairs = JODI.filter((pair) => pair.units.every((id) => has.includes(id)));
   const all = jodi ? pairs : [...units, ...pairs];
   const sel = all.find((u) => u.id === (open ?? hot));
-  const selectedTour = sel?.id === 'u5' ? sel : UNITS.find(({ id }) => id === 'u4');
-  const firstTourRoom = selectedTour.id === 'u5' ? unit05Rooms[0] : UNIT_04_ROOMS[0];
+  const selectedTour = tours[sel?.id] ? sel : UNITS.find(({ id }) => id === 'u4');
+  const firstTourRoom = tours[selectedTour.id].rooms[0];
   const lit = sel ? (sel.units ?? [sel.id]) : [];
 
   useEffect(() => {

@@ -3,11 +3,14 @@ import PanoViewer from '../components/panorama/PanoViewer.jsx';
 import { UNIT_04_MAP_VIEWBOX, UNIT_04_ROOMS, unit04RoomSrc, LIGHTS, UNIT_VIEW_YAW, UNIT_FACING, currentFloorLight, ordinal, unitViewOf, viewSrc } from './floorData.js';
 import { normalizeBearing, unit04Pointers, unit04Radar } from '../data/unit04Tour.js';
 import { unit05MapViewBox, unit05Rooms, unit05Pointers, unit05Radar } from '../data/unit05Tour.js';
+import { jodi34MapViewBox, jodi34Rooms, jodi34Radar } from '../data/jodi34Tour.js';
 import './unit04-tour.css';
 
-const tours = {
+export const tours = {
   u4: { label: 'Unit 04', rooms: UNIT_04_ROOMS, viewBox: UNIT_04_MAP_VIEWBOX, pointers: unit04Pointers, radar: unit04Radar },
   u5: { label: 'Unit 05', rooms: unit05Rooms, viewBox: unit05MapViewBox, pointers: unit05Pointers, radar: unit05Radar },
+  j34: { label: 'Units 03 & 04 Jodi Flat', rooms: jodi34Rooms, viewBox: jodi34MapViewBox, pointers: {}, radar: jodi34Radar },
+
 };
 for (const tour of Object.values(tours)) {
   tour.panoramas = tour.rooms.map(({ src }) => src);
@@ -59,7 +62,7 @@ function readDraft(storageKey, defaultPointers, unitId) {
 export default function UnitTour({ unitId = 'u4', plan, floor = 20, startOutside = false, onClose }) {
   const { label, rooms, viewBox, panoramas, pointers: defaultPointers, radar: defaultRadar } = tours[unitId];
   const [, , mapWidth, mapHeight] = viewBox;
-  const storageKey = 'shashwat-unit-' + unitId.slice(1).padStart(2, '0') + '-tour';
+  const storageKey = unitId === 'j34' ? 'shashwat-jodi-34-tour' : 'shashwat-unit-' + unitId.slice(1).padStart(2, '0') + '-tour';
   const dialog = useRef(null);
   const cone = useRef(null);
   const cameraHeading = useRef(0);
