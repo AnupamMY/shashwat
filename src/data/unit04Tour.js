@@ -1,4 +1,4 @@
-import { UNIT_04_MAP_VIEWBOX, UNIT_04_ROOMS, unit04RoomSrc } from '../pages/floorData.js';
+import { UNIT_04_ROOMS, unit04RoomSrc } from '../pages/floorData.js';
 
 export function normalizeBearing(degrees) {
   return ((degrees % 360) + 360) % 360;
@@ -7,6 +7,11 @@ export function normalizeBearing(degrees) {
 const roomLinks = {
   'Living Room': [
     ['Living Passage', 11.705120740270667, -11.36847242267912],
+    ['Living Room (View 2)', 86.79533624237635, -20.11084058180026],
+  ],
+  'Living Room (View 2)': [
+    ['Living Room', -6.484784270617152, -15.703491846589733],
+    ['Living Passage', 49.90962648761247, -9.766385689950152],
   ],
   'Living Passage': [
     ['Living Room', -70.92687544497235, -5.504983655623286],
@@ -39,20 +44,18 @@ export const unit04Pointers = Object.fromEntries(Object.entries(roomLinks).map((
   links.map(([to, yaw, pitch]) => ({ to: unit04RoomSrc(to), yaw, pitch })),
 ]));
 
-const calibratedOffsets = {
+const offsets = {
+  // Match the living-room views to the entry door, window, and passage on the plan.
+  [unit04RoomSrc('Living Room')]: 274.2,
+  [unit04RoomSrc('Living Room (View 2)')]: 356.8,
+  [unit04RoomSrc('Living Passage')]: 26.268648259585916,
   [unit04RoomSrc('Kitchen')]: 265.084089883547,
-  [unit04RoomSrc('Living Room')]: 1.8374064196282234,
+  [unit04RoomSrc('M_Bedroom')]: 350.73758122029835,
+  [unit04RoomSrc('Kids Bedroom')]: 45.48310541583629,
+  [unit04RoomSrc('M Toilet')]: 72.1007344487009,
+  [unit04RoomSrc('Toilet')]: 43.66467957903683,
 };
 
-// Estimate uncalibrated headings from the first doorway and its destination on the plan.
-const roomsBySource = new Map(UNIT_04_ROOMS.map((room) => [room.src, room]));
-const [, , mapWidth, mapHeight] = UNIT_04_MAP_VIEWBOX;
-export const unit04Radar = Object.fromEntries(UNIT_04_ROOMS.map(({ src, cameraPosition }) => {
-  const { left, top } = cameraPosition;
-  const doorway = unit04Pointers[src]?.[0];
-  const destination = roomsBySource.get(doorway?.to)?.cameraPosition;
-  const estimatedOffset = destination
-    ? normalizeBearing(Math.atan2((destination.left - left) * mapWidth, (top - destination.top) * mapHeight) * 180 / Math.PI + doorway.yaw)
-    : 0;
-  return [src, { ...cameraPosition, offset: calibratedOffsets[src] ?? estimatedOffset }];
-}));
+export const unit04Radar = Object.fromEntries(UNIT_04_ROOMS.map(({ src, cameraPosition }) => [
+  src, { ...cameraPosition, offset: offsets[src] },
+]));

@@ -1,23 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import PanoViewer from '../components/panorama/PanoViewer.jsx';
-import { UNIT_04_MAP_VIEWBOX, UNIT_04_ROOMS, PLANS, PLAN_FRAME, PLAN_CROP, LIGHTS, UNIT_VIEW_YAW, currentFloorLight, ordinal, unitViewOf, viewSrc } from './floorData.js';
+import { UNIT_04_MAP_VIEWBOX, UNIT_04_ROOMS, unit04RoomSrc, LIGHTS, UNIT_VIEW_YAW, UNIT_FACING, currentFloorLight, ordinal, unitViewOf, viewSrc } from './floorData.js';
 import { normalizeBearing, unit04Pointers, unit04Radar } from '../data/unit04Tour.js';
+import { unit05MapViewBox, unit05Rooms, unit05Pointers, unit05Radar } from '../data/unit05Tour.js';
 import './unit04-tour.css';
 
-const rooms = UNIT_04_ROOMS;
-const [, , mapWidth, mapHeight] = UNIT_04_MAP_VIEWBOX;
-
-/* 
-make menu btn just downward of the logo and also
-key plan for the outside view: the floor, Unit 04 lit, and a radar showing which way you look */
-const KEY = PLANS.typical, C = PLAN_CROP;
-const U4 = KEY.shapes.u4.split(' ').map((p) => p.split(',').map(Number));
-const U4_AT = U4.reduce((a, [x, y]) => [a[0] + x / U4.length, a[1] + y / U4.length], [0, 0]);
-const pct = ([x, y]) => ({ left: (x - C.x) / C.w * 100 + '%', top: (y - C.y) / C.h * 100 + '%' });
-// the view opens looking out of Unit 04's windows, which face the bottom of the plan (180° on the map)
-const MAP_FACING = 180;
-const panoramas = rooms.map(({ src }) => src);
-const storageKey = 'shashwat-unit-04-tour';
+const tours = {
+  u4: { label: 'Unit 04', rooms: UNIT_04_ROOMS, viewBox: UNIT_04_MAP_VIEWBOX, pointers: unit04Pointers, radar: unit04Radar },
+  u5: { label: 'Unit 05', rooms: unit05Rooms, viewBox: unit05MapViewBox, pointers: unit05Pointers, radar: unit05Radar },
+};
+for (const tour of Object.values(tours)) {
+  tour.panoramas = tour.rooms.map(({ src }) => src);
+}
 const emptyDraft = { pointers: {}, radar: {} };
 const exteriorPanoramas = new WeakMap();
 
@@ -26,7 +20,11 @@ function exteriorSources(view) {
   return exteriorPanoramas.get(view);
 }
 
-function readDraft() {
+function readDraft(storageKey, defaultPointers, unitId) {
+  const currentSource = (src) => unitId === 'u4' && typeof src === 'string'
+    ? src.replace('/residences/1bhk/WING%20A_Flat_04_', '/residences/2bhk/WING%20A_Flat_04_')
+      .replace(/^\/assets\/residences\/2bhk\/WING%20A_Flat_04_Living%20Room\.jpg$/, unit04RoomSrc('Living Room'))
+    : src;
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
     const radar = Object.fromEntries(Object.entries(saved?.radar ?? {}).flatMap(([src, placement]) => {
@@ -36,14 +34,21 @@ function readDraft() {
       const top = saved.version === 3 ? placement.top : (placement.y - 16) / .63;
       if (!Number.isFinite(left) || !Number.isFinite(top)) return [];
       const offset = Number.isFinite(placement.offset) ? normalizeBearing(placement.offset) : undefined;
-      return [[src, { left, top, offset }]];
+      const source = currentSource(src);
+      // Older exports could save the previous default as a room's offset.
+      const previousOffsets = unitId !== 'u4' ? [] :
+        source === unit04RoomSrc('Living Room') ? [1.8374064196282234, 176.79533624237635] :
+        source === unit04RoomSrc('Living Room (View 2)') ? [0, 263.51521572938285] : [];
+      const oldLivingRoomOffset = previousOffsets.some((value) => Math.abs(offset - value) < 1e-10);
+      return [[source, { left, top, offset: oldLivingRoomOffset ? undefined : offset }]];
     }));
     const pointers = Object.fromEntries(Object.entries(saved?.pointers ?? {}).flatMap(([src, links]) => {
       if (!Array.isArray(links)) return [];
-      const validLinks = links.filter((link) => link && Number.isFinite(link.yaw) && Number.isFinite(link.pitch));
-      if (saved.version >= 2) return [[src, validLinks]];
-      const missingLinks = (unit04Pointers[src] ?? []).filter(({ to }) => !validLinks.some((link) => link.to === to));
-      return [[src, [...validLinks, ...missingLinks]]];
+      const validLinks = links.filter((link) => link && Number.isFinite(link.yaw) && Number.isFinite(link.pitch))
+        .map((link) => ({ ...link, to: currentSource(link.to) }));
+      if (saved.version >= 2) return [[currentSource(src), validLinks]];
+      const missingLinks = (defaultPointers[currentSource(src)] ?? []).filter(({ to }) => !validLinks.some((link) => link.to === to));
+      return [[currentSource(src), [...validLinks, ...missingLinks]]];
     }));
     return { pointers, radar };
   } catch {
@@ -51,27 +56,30 @@ function readDraft() {
   }
 }
 
-export default function Unit04Tour({ plan, floor = 20, startOutside = false, onClose }) {
+export default function UnitTour({ unitId = 'u4', plan, floor = 20, startOutside = false, onClose }) {
+  const { label, rooms, viewBox, panoramas, pointers: defaultPointers, radar: defaultRadar } = tours[unitId];
+  const [, , mapWidth, mapHeight] = viewBox;
+  const storageKey = 'shashwat-unit-' + unitId.slice(1).padStart(2, '0') + '-tour';
   const dialog = useRef(null);
   const cone = useRef(null);
   const cameraHeading = useRef(0);
   const [room, setRoom] = useState(rooms[0]);
   const [active, setActive] = useState(null);
   const [error, setError] = useState('');
-  const [draft, setDraft] = useState(readDraft);
+  const [draft, setDraft] = useState(() => readDraft(storageKey, defaultPointers, unitId));
   const [mode, setMode] = useState('');
   const [target, setTarget] = useState('');
   const [alignment, setAlignment] = useState('');
   const [showExport, setShowExport] = useState(false);
   const [storageError, setStorageError] = useState(false);
-  const [outside, setOutside] = useState(startOutside);          // 360view: the view out of Unit 04 at this height
+  const [outside, setOutside] = useState(startOutside);
   const [light, setLight] = useState(currentFloorLight);
   const [outReady, setOutReady] = useState(false);
   const out = unitViewOf(floor);
   const outCone = useRef(null);
   function outRadar(heading, fov) {
     if (!outCone.current) return;
-    const bearing = MAP_FACING + heading + UNIT_VIEW_YAW.u4;   // heading is -yaw; at the start yaw it reads -UNIT_VIEW_YAW
+    const bearing = UNIT_FACING[unitId] + heading + UNIT_VIEW_YAW[unitId];
     outCone.current.style.setProperty('--radar-bearing', bearing + 'deg');
     outCone.current.style.setProperty('--radar-fov', fov + 'deg');
   }
@@ -82,10 +90,10 @@ export default function Unit04Tour({ plan, floor = 20, startOutside = false, onC
     return () => node.close();
   }, []);
 
-  const pointers = { ...unit04Pointers, ...draft.pointers };
+  const pointers = { ...defaultPointers, ...draft.pointers };
   const radar = Object.fromEntries(rooms.map(({ src }) => {
     const saved = draft.radar[src];
-    const fallback = unit04Radar[src];
+    const fallback = defaultRadar[src];
     return [src, saved ? { ...saved, offset: saved.offset ?? fallback.offset } : fallback];
   }));
   const currentPointers = pointers[active?.src] ?? [];
@@ -148,22 +156,22 @@ export default function Unit04Tour({ plan, floor = 20, startOutside = false, onC
   }
 
   return (
-    <dialog ref={dialog} className="fp-flat-tour" aria-label="Unit 04 flat tour"
+    <dialog ref={dialog} className="fp-flat-tour" aria-label={label + ' flat tour'}
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       onKeyDown={(event) => event.stopPropagation()}>
-      {outside && <section className="unit-view unit-outside" aria-label={'View from Unit 04, ' + out.label}>
+      {outside && <section className="unit-view unit-outside" aria-label={'View from ' + label + ', ' + out.label}>
         <PanoViewer src={viewSrc(out, light)} preload={exteriorSources(out)}
-          startYaw={UNIT_VIEW_YAW.u4} autoRotate={1.2}
+          startYaw={UNIT_VIEW_YAW[unitId]} autoRotate={1.2}
           onView={outRadar} onReady={() => setOutReady(true)} onError={() => setOutReady(true)} />
         <aside className="unit-out-map" aria-label="Where you are looking">
           <div className="unit-out-key">
-            <img src={plan} alt="Unit 04 plan" />
+            <img src={plan} alt={label + ' plan'} />
             <span className="unit-radar" style={{ left: '49%', top: '53%' }}><i ref={outCone} /></span>
           </div>
-          <p>Unit 04</p>
+          <p>{label}</p>
         </aside>
         {!outReady && <p className="unit-status" role="status">Loading the view…</p>}
-        <div className="unit-out-head"><span>View from Unit 04</span><b>{ordinal(floor)} floor</b>
+        <div className="unit-out-head"><span>View from {label}</span><b>{ordinal(floor)} floor</b>
           {out.floor !== floor && <em>Shot from the {out.label}, the nearest height</em>}</div>
         <div className="unit-light" role="radiogroup" aria-label="Time of day">
           {LIGHTS.map((l) => <button key={l.id} type="button" role="radio" aria-checked={l.id === light}
@@ -196,9 +204,9 @@ export default function Unit04Tour({ plan, floor = 20, startOutside = false, onC
           </ul>
         </nav>
       </div>
-      <aside hidden={outside} className="unit-map-panel unit-room-map" aria-label="Unit 04 room map">
+      <aside hidden={outside} className="unit-map-panel unit-room-map" aria-label={label + ' room map'}>
         <div className="unit-map" style={{ aspectRatio: mapWidth / mapHeight }}>
-          <svg className="unit-map-drawing" viewBox={UNIT_04_MAP_VIEWBOX.join(' ')} role="img" aria-label="Unit 04 floor plan">
+          <svg className="unit-map-drawing" viewBox={viewBox.join(' ')} role="img" aria-label={label + ' floor plan'}>
             <image href={plan} width="1000" height="707" />
           </svg>
           {position && <span className="unit-radar" aria-hidden="true"

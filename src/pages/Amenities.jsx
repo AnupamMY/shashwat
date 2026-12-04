@@ -53,7 +53,7 @@ export default function Amenities() {
         {EDECK.map((a, i) => (
           <button key={a.id} type="button" className={'ed-slice' + (a.id === on ? ' on' : '')} style={{ '--i': i }}
             aria-label={`${a.name}, open`} onPointerEnter={() => setOn(a.id)} onFocus={() => setOn(a.id)} onClick={(e) => open(a, e)}>
-            <img src={a.image ?? a.pano} alt="" loading={i === 0 ? undefined : 'lazy'} />
+            <img src={a.image ?? a.pano} alt="" decoding="async" loading={i === 0 ? undefined : 'lazy'} />
             <span className="ed-lbl"><b>{a.name}</b><i>Step inside →</i></span>
           </button>
         ))}

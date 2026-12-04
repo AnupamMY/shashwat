@@ -60,6 +60,12 @@ export default function ContentsMenu() {
   const from = new URLSearchParams(search).get('from') || '/';
   const current = sections.find((s) => s.path === from || (s.path !== '/' && from.startsWith(s.path + '/')))?.id;
   const [hot, setHot] = useState(null);
+  const [requestedPreviews, setRequestedPreviews] = useState([]);
+
+  function showPreview(id) {
+    setHot(id);
+    setRequestedPreviews(previous => previous.includes(id) ? previous : [...previous, id]);
+  }
   const [entered, setEntered] = useState(false);
   const towerRef = useRef(null), dotsRef = useRef(null), lights = useRef(null), scan = useRef(null), field = useRef(null);
   const mask = useMemo(trefoilMask, []);
@@ -96,8 +102,8 @@ export default function ContentsMenu() {
           {sections.map((s, i) => (
             <li key={s.id} className={(hot === s.id ? 'hot' : '') + (current === s.id ? ' cur' : '')} style={{ '--i': i }}>
               <button type="button" aria-current={current === s.id ? 'location' : undefined}
-                onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHot(s.id); }}
-                onFocus={() => setHot(s.id)} onBlur={() => setHot(null)}
+                onPointerEnter={(e) => { if (e.pointerType === 'mouse') showPreview(s.id); }}
+                onFocus={() => showPreview(s.id)} onBlur={() => setHot(null)}
                 onClick={(e) => go(s.path, centreOf(e.currentTarget.querySelector('.ct-t')))}>
                 <span className="ct-n">{String(i + 1).padStart(2, '0')}</span>
                 <span className="ct-t">{s.label}</span>
@@ -111,9 +117,9 @@ export default function ContentsMenu() {
       <figure className="ct-stage" aria-hidden="true">
         <canvas className="ct-dots" ref={dotsRef} />
         <div className="ct-window" style={{ WebkitMaskImage: mask, maskImage: mask }}>
-          <div className="ct-tower" ref={towerRef}><img src={tower.src} alt="" /></div>
+          <div className="ct-tower" ref={towerRef}><img src={tower.src} alt="" fetchpriority="high" decoding="async" /></div>
           {/* the section's photograph, seen through the three loops of the mark */}
-          {sections.map((s) => <img key={s.id} className={'ct-photo' + (hot === s.id ? ' on' : '')} src={s.preview} alt="" />)}
+          {sections.filter((s) => requestedPreviews.includes(s.id)).map((s) => <img decoding="async" key={s.id} className={'ct-photo' + (hot === s.id ? ' on' : '')} src={s.preview} alt="" />)}
         </div>
         <svg className="ct-rims" viewBox="0 0 100 100">
           {TREFOIL.map(([x, y, r, a], k) => <circle key={k} cx={x} cy={y} r={r} pathLength="360" transform={`rotate(${a} ${x} ${y})`} style={{ '--k': k }} />)}

@@ -5,7 +5,8 @@ import { useTransition } from '../lib/transition.jsx';
 import { VIEW, PLANS, PLAN_FRAME, PLAN_CROP as C, UNITS, UNIT_04_ROOMS, JODI, JODI_TYPICAL_PLAN, VIEWS, LIGHTS, viewOf, viewSrc, unitViewOf, UNIT_VIEW_YAW, VIEW_NORTH, currentFloorLight, floorKind, ordinal } from './floorData.js';
 import PanoViewer from '../components/panorama/PanoViewer.jsx';
 import { loadPanorama } from '../lib/panoramaImages.js';
-import Unit04Tour from './Unit04Tour.jsx';
+import UnitTour from './UnitTour.jsx';
+import { unit05Rooms } from '../data/unit05Tour.js';
 import './floorplans.css';
 
 /**
@@ -118,7 +119,7 @@ function FloorPicker() {
   const name = hot && (hot.floor === 0 ? 'Entrance lobby' : hot.floor);
   return (
     <main className={'fp-page fp-view' + (entered ? ' in' : '') + (hot ? ' has-hot' : '')}>
-      <img className="fp-render" src={V.src} alt="Shree Shashwat 3.0, Tower A and Tower B at twilight" />
+      <img className="fp-render" fetchpriority="high" decoding="async" src={V.src} alt="Shree Shashwat 3.0, Tower A and Tower B at twilight" />
       <div className="fp-shade" />
       <svg ref={svg} className="fp-bands" viewBox={`0 0 ${V.w} ${V.h}`} preserveAspectRatio="xMidYMid slice"
         onPointerMove={pick} onPointerLeave={() => { if (!pin) setHot(null); }} onClick={open} role="img" aria-label="Point at a floor to see its number">
@@ -170,7 +171,7 @@ function FloorPicker() {
           </div>
         </div>
       )}
-      {tourFloor != null && <Unit04Tour plan={unit04Plan} floor={tourFloor} onClose={() => setTourFloor(null)} />}
+      {tourFloor != null && <UnitTour plan={unit04Plan} floor={tourFloor} onClose={() => setTourFloor(null)} />}
       {edit && <div className="fp-probe">?edit · {probe ?? 'move over the image'}</div>}
     </main>
   );
@@ -184,7 +185,7 @@ function FloorPlan({ tower, floor, jodi }) {
   const kind = floorKind(floor), plan = jodi ? JODI_TYPICAL_PLAN : PLANS[kind];
   const [hot, setHot] = useState(null);           // unit or jodi id
   const [open, setOpen] = useState(null);
-  const [tourOpen, setTourOpen] = useState(false);
+  const [tourUnit, setTourUnit] = useState(null);
   const [probe, setProbe] = useState(null);
   const svg = useRef(null);
   const has = plan.units;
@@ -192,6 +193,8 @@ function FloorPlan({ tower, floor, jodi }) {
   const pairs = JODI.filter((pair) => pair.units.every((id) => has.includes(id)));
   const all = jodi ? pairs : [...units, ...pairs];
   const sel = all.find((u) => u.id === (open ?? hot));
+  const selectedTour = sel?.id === 'u5' ? sel : UNITS.find(({ id }) => id === 'u4');
+  const firstTourRoom = selectedTour.id === 'u5' ? unit05Rooms[0] : UNIT_04_ROOMS[0];
   const lit = sel ? (sel.units ?? [sel.id]) : [];
 
   useEffect(() => {
@@ -296,15 +299,15 @@ function FloorPlan({ tower, floor, jodi }) {
               <button type="button" className="fp-unit-360" onPointerEnter={() => warmFloorView(unitViewOf(floor).floor)}
                 onClick={(e) => go(`/floor-plans/view-${unitViewOf(floor).floor}?look=${sel.units?.[0] ?? sel.id}&from=${tower.id}-${floor}${jodi ? '&plan=jodi' : ''}`, centreOf(e.currentTarget))}>360 View</button>
               <button type="button" className="fp-flat-tour-launch"
-                onPointerEnter={() => loadPanorama(UNIT_04_ROOMS[0].src, 'low')}
-                onFocus={() => loadPanorama(UNIT_04_ROOMS[0].src, 'low')}
-                onClick={() => setTourOpen(true)}>{sel.id === 'u4' ? 'Apt Tour' : 'Apt Tour (Unit 04 sample)'}</button>
+                onPointerEnter={() => loadPanorama(firstTourRoom.src, 'low')}
+                onFocus={() => loadPanorama(firstTourRoom.src, 'low')}
+                onClick={() => setTourUnit(selectedTour)}>{sel.id === selectedTour.id ? 'Apt Tour' : 'Apt Tour (Unit 04 sample)'}</button>
             </div>
             <button type="button" className="fp-x" aria-label="Close" onClick={() => setOpen(null)}>✕</button>
           </figure>
         </div>
       )}
-      {tourOpen && <Unit04Tour plan={unit04Plan} floor={floor} onClose={() => setTourOpen(false)} />}
+      {tourUnit && <UnitTour unitId={tourUnit.id} plan={tourUnit.plan} floor={floor} onClose={() => setTourUnit(null)} />}
     </main>
   );
 }

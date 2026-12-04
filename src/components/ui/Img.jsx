@@ -10,5 +10,5 @@ export default function Img({ src, alt = '', className = 'cover', style, ...rest
       </div>
     );
   }
-  return <img src={src} alt={alt} className={className} style={style} onError={() => setFailed(true)} {...rest} />;
+  return <img decoding="async" src={src} alt={alt} className={className} style={style} onError={() => setFailed(true)} {...rest} />;
 }

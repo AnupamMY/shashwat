@@ -5,13 +5,13 @@ import './pano.css';
 
 /**
  * 360° viewer for 2:1 equirectangular panoramas. Drag to look, wheel/pinch to zoom, hotspots to jump rooms.
- * props: src (pano url), mobileSrc (optional smaller pano), startYaw (deg), hotspots [{ yaw, pitch, label, onClick }],
+ * props: src (pano url), startYaw (deg), hotspots [{ yaw, pitch, label, onClick }],
  *        fallback (flat image url, used if the pano is missing), autoRotate (deg/sec)
  */
 const NO_PRELOAD = [];
 const easeSine = (progress) => .5 - Math.cos(Math.PI * THREE.MathUtils.clamp(progress, 0, 1)) / 2;
 
-export default function PanoViewer({ src, mobileSrc, startYaw = 0, startFov = 75, hotspots = [], fallback, autoRotate = 2, onReady, onError, onPlace, onView, preload = NO_PRELOAD, sceneMotion = false }) {
+export default function PanoViewer({ src, startYaw = 0, startFov = 75, hotspots = [], fallback, autoRotate = 2, onReady, onError, onPlace, onView, preload = NO_PRELOAD, sceneMotion = false }) {
   const host = useRef(null);
   const [missing, setMissing] = useState(false);
   const viewer = useRef(null);
@@ -62,16 +62,13 @@ export default function PanoViewer({ src, mobileSrc, startYaw = 0, startFov = 75
       fadeMaterial.map = null;
     }
 
-    viewer.current = async (url, mobileUrl, initialYaw, alternatives) => {
+    viewer.current = async (url, initialYaw, alternatives) => {
       const pending = ++request;
       const { sceneMotion: animateScene } = options.current;
       const travel = animateScene && doorway && !reducedMotion.matches;
       doorway = false;
       const duration = reducedMotion.matches ? (animateScene ? 180 : 0) : (animateScene ? 350 : 280);
-      const preferred = innerWidth < 820 && mobileUrl ? mobileUrl : url;
-      let image = await loadPanorama(preferred);
-      if (pending !== request) return;
-      if (!image && preferred !== url) image = await loadPanorama(url);
+      const image = await loadPanorama(url);
       if (pending !== request) return;
       setMissing(!image);
       if (!image) {
@@ -103,7 +100,7 @@ export default function PanoViewer({ src, mobileSrc, startYaw = 0, startFov = 75
       }
       ready.current?.();
       for (const alternative of alternatives) {
-        if (alternative === preferred || preloaded.has(alternative)) continue;
+        if (alternative === url || preloaded.has(alternative)) continue;
         preloaded.add(alternative);
         preloadPanorama(alternative);
       }
@@ -274,8 +271,8 @@ export default function PanoViewer({ src, mobileSrc, startYaw = 0, startFov = 75
   }, []);
 
   useEffect(() => {
-    viewer.current?.(src, mobileSrc, startYaw, preload);
-  }, [src, mobileSrc, startYaw, preload]);
+    viewer.current?.(src, startYaw, preload);
+  }, [src, startYaw, preload]);
 
   return <div className="pano">
     <div className="pano-stage" ref={host} hidden={missing} />
