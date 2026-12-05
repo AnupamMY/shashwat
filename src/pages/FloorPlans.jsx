@@ -296,7 +296,7 @@ function FloorPlan({ tower, floor, jodi }) {
             <figcaption>{tower.name} · {ordinal(floor)} floor · {sel.label}</figcaption>
             <div className="fp-unit-actions">
               <button type="button" className="fp-unit-360" onPointerEnter={() => warmFloorView(unitViewOf(floor).floor)}
-                onClick={(e) => go(`/floor-plans/view-${unitViewOf(floor).floor}?look=${sel.units?.[0] ?? sel.id}&from=${tower.id}-${floor}${jodi ? '&plan=jodi' : ''}`, centreOf(e.currentTarget))}>360 View</button>
+                onClick={(e) => go(`/floor-plans/view-${unitViewOf(floor).floor}?look=${sel.id}&from=${tower.id}-${floor}${jodi ? '&plan=jodi' : ''}`, centreOf(e.currentTarget))}>360 View</button>
               <button type="button" className="fp-flat-tour-launch"
                 onPointerEnter={() => loadPanorama(firstTourRoom.src, 'low')}
                 onFocus={() => loadPanorama(firstTourRoom.src, 'low')}
@@ -314,22 +314,19 @@ function FloorPlan({ tower, floor, jodi }) {
 const floorPanoramas = new Map(VIEWS.map((view) => [view.floor, LIGHTS.map(({ id }) => viewSrc(view, id))]));
 
 /* ---------------- the view from a floor, in 360° ---------------- */
-const KEY = PLANS.typical;
-const KEY_UNITS = UNITS.filter((u) => KEY.units.includes(u.id));
-const centreOfShape = (pts) => { const p = pts.split(' ').map((q) => q.split(',').map(Number)); return p.reduce((a, [x, y]) => [a[0] + x / p.length, a[1] + y / p.length], [0, 0]); };
-const KEY_AT = Object.fromEntries(KEY_UNITS.map((u) => [u.id, centreOfShape(KEY.shapes[u.id])]));
-
 function FloorView({ floor }) {
   const { go } = useTransition();
   const { search } = useLocation();
-  const q = new URLSearchParams(search), from = q.get('from'), first = KEY.units.includes(q.get('look')) ? q.get('look') : null;
+  const q = new URLSearchParams(search), from = q.get('from'), look = q.get('look');
+  const selected = JODI.find(({ id, units }) => id === look || (q.get('plan') === 'jodi' && units[0] === look))
+    ?? UNITS.find(({ id }) => id === look);
+  const facingUnit = selected?.units?.[0] ?? selected?.id;
+  const targetYaw = UNIT_VIEW_YAW[facingUnit] ?? 0;
   const v = viewOf(floor);
-  const [pick, setPick] = useState(first ?? 'u4');                 // the home chosen on the plan
-  const [aim, setAim] = useState(first ? UNIT_VIEW_YAW[first] : 0); // pano yaw to turn to
+  const [aim, setAim] = useState(targetYaw);
   const cone = useRef(null);
   const back = from ? '/floor-plans/' + from + (q.get('plan') === 'jodi' ? '?plan=jodi' : '') : '/floor-plans';
-  const pickLabel = UNITS.find((u) => u.id === pick).label.replace('Unit', 'Apt');
-  function lookFrom() { const y = UNIT_VIEW_YAW[pick]; setAim((a) => (a === y ? y + 0.001 : y)); }
+  function lookFrom() { setAim((angle) => angle === targetYaw ? targetYaw + 0.001 : targetYaw); }
   function radar(heading, fov) {
     if (!cone.current) return;
     cone.current.style.transform = `rotate(${VIEW_NORTH + heading}deg)`;
@@ -345,7 +342,7 @@ function FloorView({ floor }) {
 
   return (
     <main className="fp-page fp-360v">
-      <PanoViewer src={viewSrc(v, light)} preload={floorPanoramas.get(floor)} startYaw={aim} onView={radar} autoRotate={first ? 0 : 1.5} onReady={() => setReady(true)} onError={() => setReady(true)} />
+      <PanoViewer src={viewSrc(v, light)} preload={floorPanoramas.get(floor)} startYaw={aim} onView={radar} autoRotate={selected ? 0 : 1.5} onReady={() => setReady(true)} onError={() => setReady(true)} />
       {!ready && <div className="fp-360load">Loading the view…</div>}
       <div className="fp-360bar">
         <button type="button" className="fp-pill" onClick={(e) => go(back, centreOf(e.currentTarget))}>← Back</button>
@@ -361,14 +358,13 @@ function FloorView({ floor }) {
       <div className="fp-light" role="radiogroup" aria-label="Time of day">
         {LIGHTS.map((l) => <button key={l.id} type="button" role="radio" aria-checked={l.id === light} className={l.id === light ? 'on' : ''} onClick={() => setLight(l.id)}>{l.label}</button>)}
       </div>
-      {first && (
-        <aside className="fp-look" aria-label="Apt 4 on the floor plan">
-          <div className="fp-look-map" style={{ aspectRatio: `${C.w} / ${C.h}` }}>
-            <img src={KEY.src} alt="" style={{ width: `${PLAN_FRAME.w / C.w * 100}%`, left: `${-C.x / C.w * 100}%`, top: `${-C.y / C.h * 100}%` }} />
-            <svg viewBox={`${C.x} ${C.y} ${C.w} ${C.h}`} aria-hidden="true"><polygon points={KEY.shapes[pick]} className="on" /></svg>
-            <span className="fp-look-radar" style={{ left: `${(KEY_AT[pick][0] - C.x) / C.w * 100}%`, top: `${(KEY_AT[pick][1] - C.y) / C.h * 100}%` }}><i ref={cone} /></span>
+      {selected && (
+        <aside className="fp-look" aria-label={selected.label + ' floor plan'}>
+          <div className="fp-look-map">
+            <img src={selected.plan} alt={selected.label + ' floor plan'} />
+            <span className="fp-look-radar" aria-hidden="true"><i ref={cone} /></span>
           </div>
-          <button type="button" className="fp-card-btn solid" onClick={lookFrom}>Look at {pickLabel.replace('Apt 0', 'Apt ')}</button>
+          <button type="button" className="fp-card-btn solid" onClick={lookFrom}>Look at {selected.label.replace(/^Unit 0/, 'Apt ')}</button>
         </aside>
       )}
     </main>

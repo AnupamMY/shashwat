@@ -1,15 +1,16 @@
 export const jodi34MapViewBox = [50, 185, 910, 300];
 
 const scenes = [
-  ['Living Room', 'Jodi Flat_3 & 4_Living Room', 55, 62],
-  ['Living Room TV', 'Jodi Flat_3 & 4_Living Room_Tv', 53, 26],
-  ['Living Room Passage', 'Jodi Flat_3 & 4_Living Room_Passage', 30, 18],
-  ['Mandir Passage', 'Jodi Flat_3 & 4_Living Room_Mandir_Passage', 70, 35],
+  ['Living Room', 'WING A_Jodi Flat_03 & 04_Living Room', 55, 62],
+  ['Living Room TV', 'WING A_Jodi Flat_03 & 04_Living Room_Tv', 53, 26],
+  ['Living Room Passage', 'WING A_Jodi Flat_03 & 04_Living Room_Passage', 30, 18],
+  ['Mandir Passage', 'WING A_Jodi Flat_03 & 04_Living Room_Mandir_Passage', 70, 35],
   ['Kitchen', 'WING A_Jodi Flat_03 & 04_Kitchen', 31, 55],
   ['Study Room', 'WING A_Jodi Flat_03 & 04_Study Room', 69, 65],
   ["Kids' Bedroom", 'WING A_Jodi Flat_03 & 04_Kids Bedroom', 81, 66],
   ['Main Bedroom', 'WING A_Jodi Flat_03 & 04_M Bedroom_Cam_01', 12, 49],
   ['Main Bedroom (View 2)', 'WING A_Jodi Flat_03 & 04_M Bedroom_Cam_02', 18, 63],
+  ['Main Bathroom', 'WING A_Jodi Flat_03 & 04_M.Bedroom Toilet', 7, 17],
   ['Main Bedroom 2', 'WING A_Jodi Flat_03 & 04_M.bedroom 02', 92, 49],
   ['Main Bathroom 2', 'WING A_Jodi Flat_03 & 04_M.bedroom 02 Toilet', 94, 17],
   ['Common Bathroom', 'WING A_Jodi Flat_03 & 04_Common Toilet', 74, 17],
@@ -20,6 +21,61 @@ export const jodi34Rooms = scenes.map(([name, file, left, top]) => ({
   src: '/assets/residences/joldiFlat/' + encodeURI(file + '.jpg'),
   cameraPosition: { left, top },
 }));
+
+const sourceByRoom = Object.fromEntries(jodi34Rooms.map(({ name, src }) => [name, src]));
+const roomLinks = [
+  ["Living Room TV", [
+    ["Living Room", 159.64377984065374, -24.296767986922987],
+    ["Mandir Passage", -13.082936472868665, -19.568882691638922],
+  ]],
+  ["Living Room", [
+    ["Living Room TV", 157.8319067678636, -22.304951996318177],
+    ["Living Room Passage", -3.4588096247542968, -14.164701978338432],
+  ]],
+  ["Living Room Passage", [
+    ["Living Room", -85.21678964361696, -19.664023438538187],
+    ["Kitchen", 177.79518536116188, -9.389010565822089],
+    ["Main Bedroom", 108.20503677203806, -5.328206973542861],
+  ]],
+  ["Mandir Passage", [
+    ["Study Room", 20.475610060129455, 2.086476691353703],
+    ["Main Bedroom 2", 87.59065653693509, -3.8533282110256613],
+    ["Common Bathroom", 103.16218994268117, -4.507892346233],
+    ["Living Room TV", -100.62560864169824, -30.49828225575887],
+    ["Kids' Bedroom", 78.14152899165559, -2.3533795311316577],
+  ]],
+  ["Kitchen", [
+    ["Living Room Passage", -137.22076786241428, -13.091271846591773],
+  ]],
+  ["Main Bedroom", [
+    ["Main Bedroom (View 2)", -106.41902439914466, -27.207282157291406],
+    ["Main Bathroom", 52.05618707058814, -7.944667696043924],
+  ]],
+  ["Main Bedroom (View 2)", [
+    ["Main Bedroom", 59.93859781971314, -14.693724907790257],
+    ["Living Room Passage", -73.57788134869648, 3.375762354956726],
+  ]],
+  ["Main Bathroom", [
+    ["Main Bedroom", -76.48318506373195, 0.8640159988189912],
+  ]],
+  ["Common Bathroom", [
+    ["Mandir Passage", -128.91912872962217, 12.230808203366799],
+  ]],
+  ["Main Bedroom 2", [
+    ["Main Bathroom 2", 113.78238964207677, -5.600029548951112],
+    ["Mandir Passage", -88.68303447876715, -2.3445906268877956],
+  ]],
+  ["Main Bathroom 2", [
+    ["Main Bedroom 2", -112.77752005078266, 5.027087963399563],
+  ]],
+  ["Kids' Bedroom", [
+    ["Mandir Passage", -102.61235721679799, 3.8120370951584355],
+  ]],
+];
+
+export const jodi34Pointers = Object.fromEntries(roomLinks.map(([room, links]) => [
+  sourceByRoom[room], links.map(([destination, yaw, pitch]) => ({ to: sourceByRoom[destination], yaw, pitch })),
+]));
 
 export const jodi34Radar = Object.fromEntries(jodi34Rooms.map(({ src, cameraPosition }) => [
   src, { ...cameraPosition, offset: 0 },

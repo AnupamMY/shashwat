@@ -7,17 +7,17 @@ import './pano.css';
  * 360° viewer for 2:1 equirectangular panoramas. Drag to look, wheel/pinch to zoom, hotspots to jump rooms.
  * props: src (pano url), startYaw (deg), hotspots [{ yaw, pitch, label, onClick }],
  *        fallback (flat image url, used if the pano is missing), autoRotate (deg/sec)
- */
+*/
 const NO_PRELOAD = [];
 const easeSine = (progress) => .5 - Math.cos(Math.PI * THREE.MathUtils.clamp(progress, 0, 1)) / 2;
 
-export default function PanoViewer({ src, startYaw = 0, startFov = 75, hotspots = [], fallback, autoRotate = 2, onReady, onError, onPlace, onView, preload = NO_PRELOAD, sceneMotion = false }) {
+export default function PanoViewer({ src, startYaw = 0, startFov = 75, hotspots = [], fallback, autoRotate = 2, onReady, onError, onPlace, onView, preload = NO_PRELOAD, sceneMotion = false, resetViewOnSceneChange = false }) {
   const host = useRef(null);
   const [missing, setMissing] = useState(false);
   const viewer = useRef(null);
   const ready = useRef(onReady); ready.current = onReady;
   const failed = useRef(onError); failed.current = onError;
-  const options = useRef({ startYaw, startFov, autoRotate, sceneMotion }); options.current = { startYaw, startFov, autoRotate, sceneMotion };
+  const options = useRef({ startYaw, startFov, autoRotate, sceneMotion }); options.current = { startYaw, startFov, autoRotate, sceneMotion, resetViewOnSceneChange };
   const spots = useRef(hotspots); spots.current = hotspots;
   const place = useRef(onPlace); place.current = onPlace;
   const view = useRef(onView); view.current = onView;
@@ -64,7 +64,7 @@ export default function PanoViewer({ src, startYaw = 0, startFov = 75, hotspots 
 
     viewer.current = async (url, initialYaw, alternatives) => {
       const pending = ++request;
-      const { sceneMotion: animateScene } = options.current;
+      const { sceneMotion: animateScene, resetViewOnSceneChange: resetView } = options.current;
       const travel = animateScene && doorway && !reducedMotion.matches;
       doorway = false;
       const duration = reducedMotion.matches ? (animateScene ? 180 : 0) : (animateScene ? 350 : 280);
@@ -93,10 +93,16 @@ export default function PanoViewer({ src, startYaw = 0, startFov = 75, hotspots 
       mat.map = texture;
       mat.color.set(0xffffff);
       mat.needsUpdate = true;
-      if (initialYaw !== activeYaw) {
+      if (resetView || initialYaw !== activeYaw) {
         activeYaw = initialYaw;
         yaw = THREE.MathUtils.degToRad(initialYaw);
         pitch = vy = vp = 0;
+        if (resetView) {
+          // Hold the outgoing panorama at its previous framing while the new view fades in.
+          fadeMesh.quaternion.copy(camera.quaternion).invert();
+          camera.rotation.set(pitch, yaw, 0, 'YXZ');
+          fadeMesh.quaternion.premultiply(camera.quaternion);
+        }
       }
       ready.current?.();
       for (const alternative of alternatives) {
