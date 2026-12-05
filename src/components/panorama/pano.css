@@ -10,6 +10,48 @@
 .pano-spot:focus-visible i { outline: 2px solid var(--cream); outline-offset: 4px; }
 @media (prefers-reduced-motion: reduce) { .pano-spot i { animation: none; } }
 @keyframes spotPulse { 50% { box-shadow: 0 0 0 12px rgba(201, 160, 99, 0); } }
+:is(.fp-flat-tour, .apartment-tour) .pano-spot {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+}
+:is(.fp-flat-tour, .apartment-tour) .pano-spot i {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #fff9e8;
+  background: #ffca60;
+  box-shadow: 0 0 0 3px rgba(84, 41, 10, .85), 0 0 16px 5px rgba(255, 183, 64, .88);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.fp-flat-tour, .apartment-tour) .pano-spot i::after {
+    content: '';
+    position: absolute;
+    inset: -5px;
+    border: 2px solid #ffe39a;
+    border-radius: 50%;
+    box-shadow: 0 0 9px #ffb83f;
+    pointer-events: none;
+    animation: flatSpotGlow 1.45s ease-out infinite;
+  }
+}
+@keyframes flatSpotGlow {
+  from { opacity: 1; transform: scale(1); }
+  80%, to { opacity: 0; transform: scale(2.4); }
+}
+:is(.fp-flat-tour, .apartment-tour) .pano-spot span {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+:is(.fp-flat-tour, .apartment-tour) .pano-spot:is(:hover, :focus-visible) { z-index: 1; }
+:is(.fp-flat-tour, .apartment-tour) .pano-spot:is(:hover, :focus-visible) span { opacity: 1; }
 .pano-fallback { animation: kenburns 24s ease-in-out infinite alternate; }
 @keyframes kenburns { to { transform: scale(1.12) translateX(-3%); } }
 .pano-note { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); padding: 10px 20px; border-radius: 20px; background: rgba(18, 4, 10, .6); font-size: 10px; letter-spacing: .3em; text-transform: uppercase; color: var(--cream); }

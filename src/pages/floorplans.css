@@ -913,39 +913,15 @@
 }
 
 .fp-look-map img {
-  position: absolute;
   display: block;
-  max-width: none;
-  clip-path: polygon(42.9% 0, 100% 0, 100% 100%, 0 100%, 0 10.08%, 42.9% 10.08%);
-}
-
-.fp-look-map svg {
-  position: absolute;
-  inset: 0;
   width: 100%;
-  height: 100%;
-}
-
-.fp-look-map polygon {
-  fill: rgba(201, 160, 99, 0);
-  stroke: rgba(176, 130, 63, 0);
-  stroke-width: 5;
-  cursor: pointer;
-  transition: fill .3s, stroke .3s;
-}
-
-.fp-look-map polygon:hover {
-  fill: rgba(201, 160, 99, .18);
-  stroke: rgba(176, 130, 63, .6);
-}
-
-.fp-look-map polygon.on {
-  fill: rgba(201, 160, 99, .4);
-  stroke: #9c6f2e;
+  height: auto;
 }
 
 .fp-look-radar {
   position: absolute;
+  left: 50%;
+  top: 50%;
   width: 34%;
   aspect-ratio: 1;
   translate: -50% -50%;
@@ -1049,11 +1025,6 @@
   gap: 8px;
 }
 
-.fp-look-map polygon.on {
-  fill: rgba(201, 160, 99, .4);
-  stroke: #9c6f2e;
-  cursor: default;
-}
 /* ---------- phone: floor plan first, then the homes — header, plan, unit chips (reference order) ---------- */
 @media (max-width: 900px) {
   .fp-plan { display: flex; flex-direction: column; padding: 96px 16px calc(24px + env(safe-area-inset-bottom)); overflow-y: auto; }

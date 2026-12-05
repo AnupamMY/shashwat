@@ -3,11 +3,14 @@ import PanoViewer from '../components/panorama/PanoViewer.jsx';
 import { UNIT_04_MAP_VIEWBOX, UNIT_04_ROOMS, unit04RoomSrc, LIGHTS, UNIT_VIEW_YAW, UNIT_FACING, currentFloorLight, ordinal, unitViewOf, viewSrc } from './floorData.js';
 import { normalizeBearing, unit04Pointers, unit04Radar } from '../data/unit04Tour.js';
 import { unit05MapViewBox, unit05Rooms, unit05Pointers, unit05Radar } from '../data/unit05Tour.js';
+import { jodi34MapViewBox, jodi34Rooms, jodi34Pointers, jodi34Radar } from '../data/jodi34Tour.js';
 import './unit04-tour.css';
 
-const tours = {
+export const tours = {
   u4: { label: 'Unit 04', rooms: UNIT_04_ROOMS, viewBox: UNIT_04_MAP_VIEWBOX, pointers: unit04Pointers, radar: unit04Radar },
   u5: { label: 'Unit 05', rooms: unit05Rooms, viewBox: unit05MapViewBox, pointers: unit05Pointers, radar: unit05Radar },
+  j34: { label: 'Units 03 & 04 Jodi Flat', rooms: jodi34Rooms, viewBox: jodi34MapViewBox, pointers: jodi34Pointers, radar: jodi34Radar },
+
 };
 for (const tour of Object.values(tours)) {
   tour.panoramas = tour.rooms.map(({ src }) => src);
@@ -21,10 +24,17 @@ function exteriorSources(view) {
 }
 
 function readDraft(storageKey, defaultPointers, unitId) {
-  const currentSource = (src) => unitId === 'u4' && typeof src === 'string'
-    ? src.replace('/residences/1bhk/WING%20A_Flat_04_', '/residences/2bhk/WING%20A_Flat_04_')
-      .replace(/^\/assets\/residences\/2bhk\/WING%20A_Flat_04_Living%20Room\.jpg$/, unit04RoomSrc('Living Room'))
-    : src;
+  const currentSource = (src) => {
+    if (typeof src !== 'string') return src;
+    if (unitId === 'j34') {
+      return src.replace('/residences/joldiFlat/Jodi%20Flat_3%20&%204_Living%20Room',
+        '/residences/joldiFlat/WING%20A_Jodi%20Flat_03%20&%2004_Living%20Room');
+    }
+    return unitId === 'u4'
+      ? src.replace('/residences/1bhk/WING%20A_Flat_04_', '/residences/2bhk/WING%20A_Flat_04_')
+        .replace(/^\/assets\/residences\/2bhk\/WING%20A_Flat_04_Living%20Room\.jpg$/, unit04RoomSrc('Living Room'))
+      : src;
+  };
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
     const radar = Object.fromEntries(Object.entries(saved?.radar ?? {}).flatMap(([src, placement]) => {
@@ -59,11 +69,12 @@ function readDraft(storageKey, defaultPointers, unitId) {
 export default function UnitTour({ unitId = 'u4', plan, floor = 20, startOutside = false, onClose }) {
   const { label, rooms, viewBox, panoramas, pointers: defaultPointers, radar: defaultRadar } = tours[unitId];
   const [, , mapWidth, mapHeight] = viewBox;
-  const storageKey = 'shashwat-unit-' + unitId.slice(1).padStart(2, '0') + '-tour';
+  const storageKey = unitId === 'j34' ? 'shashwat-jodi-34-tour' : 'shashwat-unit-' + unitId.slice(1).padStart(2, '0') + '-tour';
   const dialog = useRef(null);
   const cone = useRef(null);
   const cameraHeading = useRef(0);
   const [room, setRoom] = useState(rooms[0]);
+  const [arrivalYaw, setArrivalYaw] = useState(0);
   const [active, setActive] = useState(null);
   const [error, setError] = useState('');
   const [draft, setDraft] = useState(() => readDraft(storageKey, defaultPointers, unitId));
@@ -102,11 +113,16 @@ export default function UnitTour({ unitId = 'u4', plan, floor = 20, startOutside
   const hotspots = active === room && !error
     ? currentPointers.flatMap(({ to, yaw, pitch }) => {
         const destination = rooms.find(({ src }) => src === to);
-        return destination ? [{ yaw, pitch, label: destination.name, onClick: mode === 'pointer' ? undefined : () => selectRoom(destination) }] : [];
+        return destination ? [{ yaw, pitch, label: destination.name, onClick: mode === 'pointer' ? undefined : () => selectRoom(destination, true) }] : [];
       }) : [];
 
-  function selectRoom(next) {
+  function selectRoom(next, throughHotspot = false) {
     if (next === room) return;
+    const returnLink = unitId === 'j34' && throughHotspot
+      ? pointers[next.src]?.find(({ to }) => to === room.src)
+      : undefined;
+    // The return hotspot points back through the doorway. Face into the destination.
+    setArrivalYaw(returnLink ? normalizeBearing(returnLink.yaw + 180) : 0);
     setError('');
     setTarget('');
     setAlignment('');
@@ -179,7 +195,8 @@ export default function UnitTour({ unitId = 'u4', plan, floor = 20, startOutside
         </div>
       </section>}
       <section className="unit-view" hidden={outside} aria-label={room.name + ' 360° panorama'}>
-        <PanoViewer sceneMotion startFov={95} src={room.src} preload={panoramas} autoRotate={0}
+        <PanoViewer sceneMotion resetViewOnSceneChange={unitId === 'j34'} startYaw={arrivalYaw}
+          startFov={95} src={room.src} preload={panoramas} autoRotate={0}
           hotspots={hotspots} onView={updateRadar}
           onReady={() => setActive(room)}
           onError={() => setError(room.name + ' could not be loaded.')}

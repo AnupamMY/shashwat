@@ -1,20 +1,22 @@
 import { useState } from 'react';
-import { UNITS } from './floorData.js';
+import { JODI, UNITS } from './floorData.js';
+import { jodi34Rooms } from '../data/jodi34Tour.js';
 import UnitTour from './UnitTour.jsx';
 import Img from '../components/ui/Img.jsx';
 
 const A = (p) => '/assets/residences/' + p;
 
-/** Two sample homes; each card opens that flat's 360° tour (same tour as on Floor Plans). */
 const HOMES = [
   { unitId: 'u5', name: '1 BHK Residence', img: A('bedroom.jpg') },
   { unitId: 'u4', name: '2 BHK Residence', img: A('living.jpg') },
+  { unitId: 'j34', name: 'Units 03 & 04 Jodi Flat', img: jodi34Rooms[0].src },
 ];
+const TOURED_HOMES = [...UNITS, ...JODI];
 const TOUR_FLOOR = 20;
 
 export default function Residences() {
   const [tour, setTour] = useState(null);
-  const plan = tour && UNITS.find((u) => u.id === tour)?.plan;
+  const plan = tour && TOURED_HOMES.find(({ id }) => id === tour)?.plan;
 
   return (
     <div className="page plum-bg homes">

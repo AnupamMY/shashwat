@@ -10,7 +10,7 @@ export default function Apartment({ rooms = project.apartment.rooms, eyebrow = p
   const room = rooms.find((r) => r.id === id);
   const spots = room.hotspots.map((h) => ({ ...h, label: rooms.find((r) => r.id === h.to)?.name ?? h.to, onClick: () => setId(h.to) }));
   return (
-    <div className="page" style={{ background: '#12040a' }}>
+    <div className="page apartment-tour" style={{ background: '#12040a' }}>
       <PanoViewer sceneMotion startFov={95} src={room.pano} startYaw={room.startYaw} hotspots={spots} fallback={room.fallback} />
       <div className="view-shade" />
       <Link className="pano-back" to={backTo}>← Back</Link>
